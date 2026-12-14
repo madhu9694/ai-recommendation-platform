@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI
+from app.routes.auth import router as auth_router
 
 # Create FastAPI application
 app = FastAPI(
@@ -7,7 +8,7 @@ app = FastAPI(
     description="Backend API for an AI-powered recommendation system",
     version="1.0.0"
 )
-
+app.include_router(auth_router)
 # First API endpoint
 @app.get("/")
 def home():
