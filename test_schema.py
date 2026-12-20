@@ -2,7 +2,7 @@ from app.schemas.user import UserCreate
 
 user = UserCreate(
     name="John",
-    email="john",
+    email="john@gmail.com",
     password="john12345"
 )
 
