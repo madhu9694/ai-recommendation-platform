@@ -1,6 +1,8 @@
 import pandas as pd
 import numpy as np
 
+from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.feature_extraction.text import TfidfVectorizer
 # Dataset path
 file_path = "data/ml-100k/ml-100k/u.item"
 
@@ -27,7 +29,23 @@ movies = pd.read_csv(
     header=None,
     names=columns
 )
+# Handle missing movie titles
+movies["title"] = movies["title"].fillna("").astype(str)
+# Convert movie titles into TF-IDF vectors
+tfidf = TfidfVectorizer(
+    stop_words="english",
+    ngram_range=(1, 2)
+)
 
+title_vectors = tfidf.fit_transform(movies["title"])
+
+print("\nTF-IDF Matrix Shape:")
+print(title_vectors.shape)
+# Calculate similarity between movie titles
+title_similarity_matrix = cosine_similarity(title_vectors)
+
+print("\nTitle Similarity Matrix Shape:")
+print(title_similarity_matrix.shape)
 print(movies.head())
 
 print("\nDataset Shape:")
@@ -48,7 +66,14 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 # Calculate similarity between all movies
 similarity_matrix = cosine_similarity(genre_features)
+# Combine genre and title similarity
 
+combined_similarity_matrix = (
+    0.8 * similarity_matrix +
+    0.2 * title_similarity_matrix
+)
+print("\nCombined Similarity Matrix Shape:")
+print(combined_similarity_matrix.shape)
 # Display matrix shape
 print("\nSimilarity Matrix Shape:")
 print(similarity_matrix.shape)
@@ -124,3 +149,65 @@ recommend_movies("Get Shorty")
 
 print("\n--- TEST 4 ---")
 recommend_movies("Nonexistent Movie")
+
+def recommend_improved(movie_title, top_n=10):
+
+    # Find movie index
+    movie_indices = movies[
+        movies["title"].str.contains(
+            movie_title, case=False, na=False, regex=False
+        )
+    ]
+
+    if movie_indices.empty:
+        print("Movie not found!")
+        return
+
+    movie_index = movie_indices.index[0]
+
+    # Get combined similarity scores
+    similarity_scores = list(
+        enumerate(combined_similarity_matrix[movie_index])
+    )
+
+    # Sort by similarity
+    similarity_scores = sorted(
+        similarity_scores,
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    # Exclude selected movie
+    similarity_scores = similarity_scores[1:top_n + 1]
+
+    print(f"\nImproved recommendations for {movies.iloc[movie_index]['title']}:\n")
+
+    for index, score in similarity_scores:
+        print(
+            f"{movies.iloc[index]['title']} "
+            f"- Similarity: {score:.2f}"
+        )
+
+print("\n--- IMPROVED RECOMMENDER TEST ---")
+
+recommend_improved("Toy Story")
+
+recommend_improved("GoldenEye")
+
+recommend_improved("Get Shorty")
+
+def compare_recommendations(movie_title, top_n=5):
+
+    print("\n========== GENRE-ONLY ==========")
+    recommend_movies(movie_title, top_n)
+
+    print("\n========== GENRE + TITLE ==========")
+    recommend_improved(movie_title, top_n)
+
+print("\n========== DAY 11 COMPARISON ==========")
+
+compare_recommendations("Toy Story", 5)
+
+compare_recommendations("GoldenEye", 5)
+
+compare_recommendations("Get Shorty", 5)
